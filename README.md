@@ -58,4 +58,4 @@ liczby w module doboru i czego świadomie nie robimy. Bez tego kolejna osoba
 
 ## Wersja
 
-Silnik pomiarowy `v15`, moduł doboru `dobór v3`.
+Silnik pomiarowy `v16`, moduł doboru `dobór v5`.

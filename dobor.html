@@ -383,6 +383,12 @@ const poleZewn =()=>polaFormatu(format()).zewn;
    strony. Patrz docs/MODEL-AKUSTYCZNY.md, 1.5. */
 const KOR_MIN=1.15, KOR_MAX=1.45;
 
+/* Powód odrzucenia pomiaru przez bramkę pola późnego — łańcuch z kontraktu
+   danych, wpisywany przez silnik (index.html, charakter_pomiaru_powod).
+   Wartość jest po polsku jak reszta kontraktu i tłumaczy się dopiero przy
+   wyświetlaniu, przez t(). Patrz docs/MODEL-AKUSTYCZNY.md, 6.8. */
+const POWOD_POLE_POZNE='pole późne poniżej progu mimo deklaracji głośnika zewnętrznego';
+
 /*═══════════════ BRAMKA WIARYGODNOŚCI WEJŚCIA ═══════════════
   Moduł liczył dotąd z każdego pliku, który dało się sparsować. Plik z silnika
   v2 — sprzed naprawy zakresu dynamiki — podawał 0,224 s przy 250 Hz i 2,001 s
@@ -576,8 +582,14 @@ function przyjmij(j){
      nic nie da się ustalić, przyjmujemy POGLĄDOWY — brak informacji nie może
      domyślnie znaczyć „wiarygodny", bo błąd idzie wtedy w stronę zaproponowania
      zbyt małej liczby paneli. */
+  ST.podejrzaneZrodlo=false;   /* wczytanie drugiego pliku nie może odziedziczyć wniosku o pierwszym */
   if(j.charakter_pomiaru==='pogladowy'||j.nadaje_sie_do_doboru_adaptacji===false){
-    ST.pogladowy=true; ST.skad='pole charakter_pomiaru';
+    /* Powód podaje silnik od v16. Pomiar bywa poglądowy nie dlatego, że ktoś
+       wybrał telefon, tylko dlatego, że mimo deklaracji głośnika zewnętrznego
+       pole późne wyszło poniżej progu — i wtedy tabela ma o tym mówić wprost,
+       bo to jedyna wskazówka dla tego, kto będzie pomiar powtarzał. */
+    ST.pogladowy=true; ST.skad=j.charakter_pomiaru_powod||'pole charakter_pomiaru';
+    ST.podejrzaneZrodlo=j.charakter_pomiaru_powod===POWOD_POLE_POZNE;
   }else if(j.charakter_pomiaru==='pelny'||j.nadaje_sie_do_doboru_adaptacji===true){
     ST.pogladowy=false; ST.skad='pole charakter_pomiaru';
   }else if(j.tor&&j.tor.zrodlo==='phone'){
@@ -635,8 +647,16 @@ function przyjmij(j){
   ].filter(Boolean);
   $('kvWej').innerHTML=kv.map(([a,b])=>'<span>'+a+'</span><span>'+b+'</span>').join('');
 
+  /* Nagłówek nie może twierdzić więcej, niż wie. Przy deklaracji telefonu to
+     fakt z pliku; przy pomiarze odrzuconym przez bramkę pola późnego to wniosek
+     z pomiaru — i tak trzeba go nazwać, bo inaczej wykonujący badanie dostaje
+     komunikat sprzeczny z tym, co klikał. */
   const glowny='<div class="msg '+(ST.pogladowy?'warn':'good')+'">'+(ST.pogladowy
-    ? '<b>'+t('Pomiar wykonany głośnikiem telefonu.')+'</b> '+
+    ? '<b>'+(ST.podejrzaneZrodlo
+        ? t('Pomiar nie potwierdził głośnika zewnętrznego.')
+        : t('Pomiar wykonany głośnikiem telefonu.'))+'</b> '+
+      (ST.podejrzaneZrodlo
+        ? t('Do mikrofonu dotarło za mało pola pogłosowego — tak wygląda pomiar zrobiony głośnikiem telefonu, choć w badaniu zadeklarowano zewnętrzny.')+' ' : '')+
       t('Chłonność wychodzi z niego zawyżona mniej więcej o jedną trzecią, więc dokładnej liczby paneli nie da się podać. Dostaniesz <b>widełki od–do</b> oraz zalecenie, od ilu zacząć.')
     : t('Pomiar pełny — wynik nadaje się jako podstawa doboru.'))+'</div>';
   $('m1').innerHTML=glowny+kont.map(u=>

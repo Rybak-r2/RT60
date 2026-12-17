@@ -52,6 +52,10 @@ const POLSKIE_Z_ZALOZENIA=new Set([
   'tor.zrodlo = phone (plik ze starszego silnika)',
   'tor.zrodlo = ext (plik ze starszego silnika)',
   'nie ustalono — przyjęto poglądowy',
+  /* Powód uznania pomiaru za poglądowy — pole charakter_pomiaru_powod. Jedzie
+     w pliku i moduł doboru pokazuje go przez t(), więc tu zostaje po polsku. */
+  'deklaracja: głośnik telefonu',
+  'pole późne poniżej progu mimo deklaracji głośnika zewnętrznego',
   'do mikrofonu dotarło ',
   '% spodziewanego pola pogłosowego — dominuje dźwięk bezpośredni, C50/STI pominięte jako niewiarygodne',
   ' szt., powtorzyc badanie, w razie potrzeby dolozyc','widelki','liczba',

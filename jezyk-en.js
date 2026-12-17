@@ -475,4 +475,11 @@
   S["pomieszczenie"]="room";
   S["Wczytaj inny plik"]="Load a different file";
   S["Wybierz plik z badania"]="Choose a test file";
+  S["Do mikrofonu dotarł niemal wyłącznie dźwięk bezpośredni — tak wygląda pomiar zrobiony głośnikiem telefonu, nie zewnętrznym. Dlatego dobór policzy z tego <b>widełki od–do</b>, a nie konkretną liczbę paneli. Sprawdź, czy sygnał naprawdę wyszedł przez głośnik zewnętrzny: iPhone przy włączonym mikrofonie potrafi sam wrócić na głośnik wbudowany. Potem odsuń telefon na co najmniej 2 metry od głośnika i powtórz badanie."]="The microphone picked up almost nothing but direct sound — that is what a measurement taken with the phone speaker looks like, not with an external one. Selection will therefore give a <b>range</b> rather than a definite panel count. Check that the signal really went out through the external speaker: with the microphone on, an iPhone can switch back to its built-in speaker on its own. Then move the phone at least 2 metres away from the speaker and repeat the test.";
+  S["Z tego samego powodu pomiar liczy się jako poglądowy."]="For the same reason the measurement counts as indicative only.";
+  S["niepotwierdzone pomiarem"]="not confirmed by the measurement";
+  S["deklaracja: głośnik telefonu"]="declared: phone speaker";
+  S["pole późne poniżej progu mimo deklaracji głośnika zewnętrznego"]="late field below threshold despite the external-speaker declaration";
+  S["Pomiar nie potwierdził głośnika zewnętrznego."]="The measurement did not confirm an external speaker.";
+  S["Do mikrofonu dotarło za mało pola pogłosowego — tak wygląda pomiar zrobiony głośnikiem telefonu, choć w badaniu zadeklarowano zewnętrzny."]="Too little of the reverberant field reached the microphone — that is what a measurement made with the phone speaker looks like, even though an external one was declared during the test.";
 })(typeof window!=='undefined'?window:this);

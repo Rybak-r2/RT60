@@ -477,4 +477,11 @@
   S["pomieszczenie"]="Raum";
   S["Wczytaj inny plik"]="Andere Datei laden";
   S["Wybierz plik z badania"]="Messdatei auswählen";
+  S["Do mikrofonu dotarł niemal wyłącznie dźwięk bezpośredni — tak wygląda pomiar zrobiony głośnikiem telefonu, nie zewnętrznym. Dlatego dobór policzy z tego <b>widełki od–do</b>, a nie konkretną liczbę paneli. Sprawdź, czy sygnał naprawdę wyszedł przez głośnik zewnętrzny: iPhone przy włączonym mikrofonie potrafi sam wrócić na głośnik wbudowany. Potem odsuń telefon na co najmniej 2 metry od głośnika i powtórz badanie."]="Das Mikrofon hat fast nur Direktschall aufgenommen — so sieht eine Messung mit dem Telefonlautsprecher aus, nicht mit einem externen. Die Auswahl rechnet daraus deshalb eine <b>Spanne</b> und keine feste Stückzahl. Prüfen Sie, ob das Signal wirklich über den externen Lautsprecher lief: Bei eingeschaltetem Mikrofon schaltet ein iPhone von selbst auf den eingebauten Lautsprecher zurück. Stellen Sie das Telefon danach mindestens 2 Meter vom Lautsprecher entfernt auf und wiederholen Sie die Messung.";
+  S["Z tego samego powodu pomiar liczy się jako poglądowy."]="Aus demselben Grund gilt die Messung nur als Anhaltswert.";
+  S["niepotwierdzone pomiarem"]="durch die Messung nicht bestätigt";
+  S["deklaracja: głośnik telefonu"]="Angabe: Telefonlautsprecher";
+  S["pole późne poniżej progu mimo deklaracji głośnika zewnętrznego"]="Spätschallanteil unter dem Grenzwert trotz Angabe eines externen Lautsprechers";
+  S["Pomiar nie potwierdził głośnika zewnętrznego."]="Die Messung hat keinen externen Lautsprecher bestätigt.";
+  S["Do mikrofonu dotarło za mało pola pogłosowego — tak wygląda pomiar zrobiony głośnikiem telefonu, choć w badaniu zadeklarowano zewnętrzny."]="Zu wenig Nachhallfeld hat das Mikrofon erreicht — so sieht eine Messung mit dem Telefonlautsprecher aus, obwohl bei der Messung ein externer angegeben wurde.";
 })(typeof window!=='undefined'?window:this);

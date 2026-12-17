@@ -157,7 +157,8 @@ function zPamieci(j){
   uruchom(j);
   return {odrzucony:E('podglad').classList.has('hide'),
           tekst:E('m1').innerHTML.replace(/<[^>]+>/g,''),
-          skad:E('skad').innerHTML.replace(/<[^>]+>/g,''),
+          skad:E('kvWej').innerHTML.replace(/<[^>]+>/g,' '),
+          wiodacy:E('m1').innerHTML.replace(/<[^>]+>/g,' '),
           zrodlo:E('zrodloWej').innerHTML.replace(/<[^>]+>/g,' ')};
 }
 let r=zPamieci(plik({Tmid:0.353,
@@ -172,6 +173,32 @@ r=zPamieci(plik({wersja:'silnik-v2',
 if(r.odrzucony&&r.tekst.indexOf('silnik-v2')>=0)
   console.log('  ok    zły pomiar przejęty z badania blokowany tak samo jak plik');
 else {zle++;console.log('  BŁĄD  przejęcie omija bramkę wiarygodności — wejście boczne');}
+
+/* Silnik v16 potrafi uznać pomiar za poglądowy MIMO deklaracji głośnika
+   zewnętrznego — gdy pole późne wyszło poniżej progu, czyli gdy sygnał
+   najpewniej wyszedł przez głośnik telefonu (iOS wraca z Bluetootha sam).
+   Moduł doboru ma to uszanować i pokazać powód, a nie samą etykietę:
+   inaczej wykonujący pomiar nie wie, co poprawić. Patrz 6.8. */
+const podejrzany=plik({Tmid:0.62,
+  T:{125:0.70,250:0.66,500:0.63,1000:0.61,2000:0.58,4000:0.52}});
+podejrzany.wersja='silnik-v16';
+podejrzany.charakter_pomiaru='pogladowy';
+podejrzany.nadaje_sie_do_doboru_adaptacji=false;
+podejrzany.charakter_pomiaru_powod='pole późne poniżej progu mimo deklaracji głośnika zewnętrznego';
+podejrzany.tor={zrodlo:'ext'};
+r=zPamieci(podejrzany);
+if(!r.odrzucony&&api.ST.pogladowy===true)
+  console.log('  ok    deklaracja ext nie podważa poglądowego charakteru z pliku');
+else {zle++;console.log('  BŁĄD  tor.zrodlo = ext przebił pole charakter_pomiaru\n         '+
+  'pogladowy='+api.ST.pogladowy);}
+if(r.skad.indexOf('mimo deklaracji')>=0)
+  console.log('  ok    tabela podaje powód, nie samą etykietę');
+else {zle++;console.log('  BŁĄD  powód z pliku nie dotarł do tabeli\n         '+r.skad);}
+if(r.wiodacy.indexOf('nie potwierdził głośnika zewnętrznego')>=0&&
+   r.wiodacy.indexOf('Pomiar wykonany głośnikiem telefonu')<0)
+  console.log('  ok    komunikat mówi o niepotwierdzonej deklaracji, nie zmyśla telefonu');
+else {zle++;console.log('  BŁĄD  komunikat twierdzi więcej, niż wiadomo z pliku\n         '+
+  r.wiodacy.slice(0,160));}
 
 r=zPamieci(plik({Tmid:1.251,
   T:{125:1.90,250:0.224,500:0.501,1000:2.001,2000:0.90,4000:0.70}}));

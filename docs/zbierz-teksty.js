@@ -74,7 +74,9 @@ const teksty=[];
    Etykietę do czytania daje nazwaTypu() z tablicy CELE. */
 const DYNAMICZNE=[
   'dobry','orient.','brak pobudzenia','za mały zakres','zanik nieliniowy','odstaje od sąsiadów',
-  'pole charakter_pomiaru','tor.zrodlo = phone (plik ze starszego silnika)',
+  'pole charakter_pomiaru','deklaracja: głośnik telefonu',
+  'pole późne poniżej progu mimo deklaracji głośnika zewnętrznego',
+  'tor.zrodlo = phone (plik ze starszego silnika)',
   'tor.zrodlo = ext (plik ze starszego silnika)','nie ustalono — przyjęto poglądowy',
   'pomieszczenie','Cel własny',
   'Pomiar z tego badania','Wczytaj inny plik','Wybierz plik z badania'

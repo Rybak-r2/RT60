@@ -785,7 +785,7 @@ Stan na 31 sierpnia 2026, po wdrożeniu bramki wiarygodności wejścia.
 
 | gałąź | zawartość |
 |---|---|
-| `main` | **produkcja** — silnik pomiarowy `v15`, `dobór v5`, trzy wersje językowe (6.7) |
+| `main` | **produkcja** — silnik pomiarowy `v16`, `dobór v5`, trzy wersje językowe (6.7) |
 | `claude/rt60-model-akustyczny-5-4-xgg0qk` | gałąź robocza: `dobór v5` — własne formaty NUO i α z modelu Maa (3.9) |
 
 Kolejność jest stała i nie skraca się jej: wszystko powstaje na gałęzi
@@ -798,7 +798,7 @@ ograniczają się do zakończenia badania — rdzeń DSP pozostaje nietknięty.
 
 ### 5.2 Co działa
 
-Silnik pomiarowy `v15` — rdzeń zweryfikowany na dziewięciu pomiarach terenowych,
+Silnik pomiarowy `v16` — rdzeń zweryfikowany na dziewięciu pomiarach terenowych,
 w tym `silnik-v13` z 31.08 (salon 39,75 m³, głośnik zewnętrzny, Tmid 0,353 s,
 udział pola późnego 0,513, wszystkie siedem pasm z wynikiem). Kończy się
 działaniem zależnym od jakości pomiaru (6.1), nie samym zapisem pliku.
@@ -811,12 +811,15 @@ pliku, sprawdza wiarygodność wejścia (5.3), liczy powierzchnię i liczbę pan
 w wybranym wykończeniu i formacie, przełącza Sabine/Eyring, sprawdza równowagę
 tonalną, podaje widełki przy pomiarze poglądowym.
 
-Testy regresyjne `npm test` — 82 przypadki na kodzie obu stron i na
+Testy regresyjne `npm test` — 145 przypadków na kodzie obu stron i na
 `karta.js`, uruchamianym na atrapie DOM i atrapie magazynu przeglądarki:
 `docs/test-bramka.js` (bramka, wykończenia, cel, rekomendacja),
-`docs/test-karta.js` (karta i pętla przed/po) oraz `docs/test-paczka.js`
+`docs/test-charakter.js` (charakter pomiaru wobec deklaracji źródła, 6.8),
+`docs/test-karta.js` (karta i pętla przed/po), `docs/test-paczka.js`
 (paczka wyniku i raport — archiwum otwierane **niezależną implementacją**,
-bo ZIP piszemy ręcznie i błąd o jeden bajt wyszedłby dopiero u klienta).
+bo ZIP piszemy ręcznie i błąd o jeden bajt wyszedłby dopiero u klienta),
+`docs/test-poziom.js` (próg zapasu nad tłem wobec progów ISO, 1.6) oraz
+`docs/test-jezyki.js` i `docs/test-przecieki.js` (tłumaczenia, 6.7).
 
 ### 5.3 Bramka wiarygodności wejścia — wdrożona
 
@@ -1219,16 +1222,60 @@ telefonu i w podpowiedzi nad przyciskiem kontroli poziomu.
 | telefon | głośnik Bluetooth | pomiar dobry, ale dostaje korektę ×1,15–1,45 → **za dużo paneli** i widełki, których nie powinno być |
 | zewnętrzny | głośnik telefonu | pomiar zaniżony o 20–30 % i **bez korekty** → za mało paneli, cel nieosiągnięty po montażu |
 
-Druga jest groźna i **jest już wykrywana**: udział pola późnego poniżej
-`POZNE_MIN = 0,25` oznacza mikrofon leżący na obudowie źródła i program o tym
-ostrzega. Pierwsza nie jest wykrywana, choć ten sam wskaźnik by ją złapał —
-prawdziwy pomiar telefonem praktycznie zawsze wypada poniżej progu, więc
-**zadeklarowany telefon przy normalnym udziale pola późnego jest podejrzany**.
-To ta sama liczba i ten sam próg, tylko druga strona nierówności.
+Druga jest groźna i **jest wykrywana** — udział pola późnego poniżej
+`POZNE_MIN = 0,25` oznacza mikrofon leżący na obudowie źródła. Przez jakiś
+czas wykrycie kończyło się jednak na ostrzeżeniu i na pominięciu C50/D50/STI,
+a pole `charakter_pomiaru` dalej szło za samą deklaracją:
 
-**Do zrobienia, w tej kolejności.** Ostrzeżenie tekstowe jest wdrożone. Drugim
-krokiem jest sprawdzenie w kontroli poziomu — ostrzegające, nie blokujące,
-z opóźnieniem toru (`ST.lat`, typowo 130–260 ms dla Bluetootha wobec poniżej
+```js
+charakter_pomiaru: ST.src==='phone'?'pogladowy':'pelny',
+nadaje_sie_do_doboru_adaptacji: ST.src!=='phone',
+```
+
+Plik opisywał więc taki pomiar jako **pełny**, moduł doboru liczył z niego
+konkretną liczbę paneli zamiast widełek i cała bramka działała dokładnie
+odwrotnie, niż miała: najgroźniejszy przypadek przechodził przez nią bez
+śladu. Zgłoszenie z iPhone'a dało temu nazwę — przy włączonym mikrofonie iOS
+potrafi **sam** wrócić z Bluetootha na głośnik wbudowany, więc nie trzeba
+nawet pomyłki użytkownika; na Androidzie tego nie widać.
+
+**Jak jest teraz.** Rozstrzyga jedna funkcja, `charakterPomiaru()`, i korzysta
+z niej zarówno plik, jak i ekran wyniku:
+
+| deklaracja | `ST.pozny` | charakter | powód w pliku |
+|---|---|---|---|
+| telefon | dowolny | poglądowy | `deklaracja: głośnik telefonu` |
+| zewnętrzny | ≥ `POZNE_MIN` | pełny | — |
+| zewnętrzny | < `POZNE_MIN` | **poglądowy** | `pole późne poniżej progu mimo deklaracji głośnika zewnętrznego` |
+| zewnętrzny | brak (bez D50) | pełny | — |
+
+Przesłanka jest jedna i była już zaufana: skoro do mikrofonu nie dotarło pole
+pogłosowe, to nie dotarło go ani do wskaźników mowy, ani do doboru paneli.
+Brak liczby to co innego niż liczba zła — bez `D50` udziału nie da się
+wyznaczyć, a sam brak niczego nie dowodzi, więc bramka nie zgaduje i zostaje
+przy deklaracji.
+
+**Czego to kosztuje.** Fałszywy alarm — prawdziwy głośnik zewnętrzny
+postawiony za blisko telefonu — kosztuje widełki zamiast liczby i jedną
+powtórkę pomiaru. Przeoczenie kosztuje adaptację policzoną z pogłosu
+zaniżonego o 20–30 %. Wybieramy fałszywy alarm, bo pomiar da się powtórzyć,
+a zamontowanych paneli nie da się dołożyć bez drugiej wizyty.
+
+Powód jedzie w pliku jako `charakter_pomiaru_powod` i moduł doboru pokazuje go
+zamiast samej etykiety: „poglądowy" bez przyczyny jest nie do podważenia i nie
+do naprawienia przez tego, kto pomiar wykonał. Z tego samego powodu komunikat
+w module doboru rozróżnia oba przypadki — przy deklaracji telefonu mówi, że
+pomiar zrobiono telefonem (fakt z pliku), a przy odrzuceniu przez bramkę, że
+pomiar **nie potwierdził** głośnika zewnętrznego (wniosek z pomiaru).
+
+Kierunek odwrotny — zadeklarowany telefon przy normalnym udziale pola późnego,
+czyli Bluetooth, którego nikt nie rozłączył — nadal nie jest wykrywany, choć to
+ta sama liczba i ten sam próg, tylko druga strona nierówności. Kosztuje za
+dużo paneli, a nie za mało, więc czeka.
+
+**Do zrobienia, w tej kolejności.** Ostrzeżenie tekstowe i bramka pola późnego
+są wdrożone. Trzecim krokiem jest sprawdzenie w kontroli poziomu —
+ostrzegające, nie blokujące, z opóźnieniem toru (`ST.lat`, typowo 130–260 ms dla Bluetootha wobec poniżej
 30 ms dla własnego głośnika) jako potwierdzeniem, zgodnie z rolą, jaką
 przypisuje mu komentarz przy `runSweep`. Wymaga kalibracji na realnych
 telefonach, bo sama latencja ma ±85 ms niepewności z bufora ScriptProcessora,
