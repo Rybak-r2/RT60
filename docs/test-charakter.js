@@ -35,8 +35,9 @@ function klasy(){return{_h:new Set(),add(c){this._h.add(c);},remove(c){this._h.d
   toggle(c,v){v?this._h.add(c):this._h.delete(c);},contains(c){return this._h.has(c);}};}
 function el(){return{innerHTML:'',textContent:'',value:'',className:'',style:{cssText:''},
   disabled:false,classList:klasy(),addEventListener(){},querySelectorAll:()=>[]};}
-const cache={};
-function silnik(){
+let cache={};
+function silnik(nav){
+  cache={};
   const doc={getElementById:id=>cache[id]||(cache[id]=el()),
     querySelectorAll:()=>[], querySelector:()=>el(), createElement:()=>el(),
     documentElement:{setAttribute(){}}};
@@ -45,7 +46,7 @@ function silnik(){
   win.window=win;
   global.window=win; global.document=doc;
   global.localStorage=win.localStorage; global.sessionStorage=win.sessionStorage;
-  try{ Object.defineProperty(global,'navigator',{value:{},configurable:true}); }catch(e){}
+  try{ Object.defineProperty(global,'navigator',{value:nav||{},configurable:true}); }catch(e){}
   ['jezyki.js','jezyk-en.js','jezyk-de.js','paczka.js','karta.js'].forEach(f=>{
     const sc=path.join(KAT,f);
     delete require.cache[require.resolve(sc)];
@@ -54,8 +55,9 @@ function silnik(){
   global.Jezyk=win.Jezyk; global.Paczka=win.Paczka;
   const src=fs_.readFileSync(path.join(KAT,'index.html'),'utf8')
     .split('<script>\n')[1].split('</script>')[0];
-  return new Function(src+'\n;return {ST:ST, POZNE_MIN:POZNE_MIN,'+
-    'charakterPomiaru:charakterPomiaru, budujJSON:budujJSON, pokazDalej:pokazDalej};')();
+  return new Function(src+'\n;return {ST:ST, POZNE_MIN:POZNE_MIN, IOS:IOS,'+
+    'charakterPomiaru:charakterPomiaru, budujJSON:budujJSON, pokazDalej:pokazDalej,'+
+    'hintPoziomu:hintPoziomu};')();
 }
 const E=silnik();
 
@@ -114,6 +116,29 @@ stan('ext',0.50); E.pokazDalej();
 opis=cache['dalejOpis'].innerHTML;
 sprawdz(/nadaje się jako podstawa doboru/.test(opis),
   'pomiar pełny → ekran obiecuje konkretną liczbę paneli');
+
+/*── iOS: pomiar właściwy jest tam niewykonalny, więc program nie ma prawa
+     go obiecywać ani kazać sprawdzać rzeczy, której sprawdzić się nie da ──*/
+console.log('\niPhone — ograniczenie systemu, nie wybór użytkownika');
+const I=silnik({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) '+
+  'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'});
+sprawdz(I.IOS===true, 'iPhone rozpoznany po identyfikatorze przeglądarki');
+sprawdz(I.ST.src==='phone', 'źródłem domyślnym jest głośnik telefonu, nie zewnętrzny');
+sprawdz(!cache['iosHint'].classList.contains('hide'), 'panel z ograniczeniem iOS widoczny');
+sprawdz(cache['extHint'].classList.contains('hide'),
+  'podpowiedź „odsuń się od głośnika" schowana — nie ma od czego się odsuwać');
+sprawdz(/niezależnie od tego, co jest podłączone/.test(I.hintPoziomu()),
+  'podpowiedź poziomu nie każe rozłączać Bluetootha');
+
+Object.assign(I.ST,{src:'ext', pozny:0.10, L:5.2, W:3.0, H:2.55, V:39.78,
+  type:'salon', fs:48000, set:{}, pos:[], irs:[], tries:[1,1,1],
+  Tmid:0.62, midF:[500,1000], midQ:['dobry','dobry'], D50:55, avg:null});
+I.pokazDalej();
+const opisIOS=cache['dalejOpis'].innerHTML;
+sprawdz(/Androidem/.test(opisIOS),
+  'przy odrzuconym pomiarze iOS dostaje radę wykonalną, a nie „sprawdź wyjście"');
+sprawdz(!/Sprawdź, czy sygnał/.test(opisIOS),
+  'nie każe sprawdzać trasy dźwięku, której na iOS sprawdzić nie można');
 
 console.log(zle?'\n'+zle+' BŁĘDÓW':'\nwszystko przeszło');
 process.exit(zle?1:0);

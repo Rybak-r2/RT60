@@ -811,10 +811,10 @@ pliku, sprawdza wiarygodność wejścia (5.3), liczy powierzchnię i liczbę pan
 w wybranym wykończeniu i formacie, przełącza Sabine/Eyring, sprawdza równowagę
 tonalną, podaje widełki przy pomiarze poglądowym.
 
-Testy regresyjne `npm test` — 145 przypadków na kodzie obu stron i na
+Testy regresyjne `npm test` — 152 przypadki na kodzie obu stron i na
 `karta.js`, uruchamianym na atrapie DOM i atrapie magazynu przeglądarki:
 `docs/test-bramka.js` (bramka, wykończenia, cel, rekomendacja),
-`docs/test-charakter.js` (charakter pomiaru wobec deklaracji źródła, 6.8),
+`docs/test-charakter.js` (charakter pomiaru wobec deklaracji źródła i ograniczenie iOS, 6.8–6.9),
 `docs/test-karta.js` (karta i pętla przed/po), `docs/test-paczka.js`
 (paczka wyniku i raport — archiwum otwierane **niezależną implementacją**,
 bo ZIP piszemy ręcznie i błąd o jeden bajt wyszedłby dopiero u klienta),
@@ -1287,3 +1287,82 @@ wszystko, co potrzebne do rozstrzygnięcia. Wystarczy zagrać ją zawsze od 200 
 (bezpieczne dla obu przypadków), rozpoznać źródło z wyniku, a właściwy pomiar
 puścić od 80 Hz dopiero wtedy, gdy wyszło, że to głośnik zewnętrzny. Wtedy plik
 opisuje to, co się wydarzyło, a nie to, co ktoś kliknął.
+
+### 6.9 Na iPhonie pomiar właściwy jest niewykonalny
+
+Nie jest to wariant poprzedniej części, tylko osobne ograniczenie i twardsze.
+Tam chodziło o to, że deklaracja bywa nieprawdziwa. Tu o to, że na jednej
+platformie **nie ma jak jej spełnić**.
+
+**Co zostało sprawdzone w terenie.** Zgłoszenie: iPhone, wybrany głośnik
+zewnętrzny, sygnał mimo to leci z głośnika telefonu; na Androidzie tego nie
+widać. Pierwsza hipoteza była bluetoothowa — i w połowie trafna, bo Apple
+wprost wyklucza trasę **A2DP** z kategorii `PlayAndRecord`, a Safari przechodzi
+do tej kategorii w chwili, gdy strona wywoła `getUserMedia()`. Z tego wynikało,
+że kabel powinien ograniczenie ominąć, bo wyjścia przewodowego ta reguła nie
+dotyczy.
+
+**Kabel sprawdzono i nie omija.** Dźwięk nadal wychodzi z głośnika telefonu.
+Czyli nie chodzi o trasę, tylko o decyzję systemu: **przy żywej ścieżce
+mikrofonu WebKit kieruje wyjście na głośnik wbudowany albo na słuchawkę przy
+uchu, cokolwiek jest podłączone.**
+
+Strona nie ma na to żadnej dźwigni:
+
+| mechanizm | co daje na iOS |
+|---|---|
+| `setSinkId()` | nie działa w WebKicie; biblioteki WebRTC wyłączają go na Safari |
+| trasa A2DP | niedostępna w `PlayAndRecord` z decyzji Apple'a |
+| wyjście przewodowe | sprawdzone — i tak wraca na głośnik telefonu |
+| `navigator.audioSession.type` (iOS 17+) | wybiera **tylko** między głośnikiem a słuchawką przy uchu |
+
+Opisywany przez deweloperów trik — ustawić `play-and-record` na czas nagrywania
+i wrócić do `playback` po nim — jest tu bezużyteczny, bo pomiar wymaga grania
+**w trakcie** nagrywania, nie po.
+
+**Wniosek: na iPhonie i iPadzie w przeglądarce da się wykonać wyłącznie pomiar
+poglądowy.** Mikrofon i źródło są w jednej obudowie i nie ma sposobu, żeby je
+rozdzielić.
+
+**Dlaczego to nie jest katastrofa.** Bramka z 6.8, wdrożona dzień wcześniej
+z zupełnie innego powodu, okazała się jedyną rzeczą, która na iPhonie stoi
+między użytkownikiem a fałszywą ofertą — i działa tam nie okazjonalnie, tylko
+za każdym razem. Bez niej każdy pomiar z iPhone'a z wybranym „głośnikiem
+zewnętrznym" szedł do doboru jako pełny.
+
+**Co program robi teraz.** Rozpoznaje iOS (`const IOS` w `index.html`;
+iPadOS od 13 podaje się za macOS, stąd drugi warunek na `maxTouchPoints`) i:
+
+1. na ekranie wyboru źródła pokazuje panel z ograniczeniem — przy obu wyborach,
+   bo dotyczy obu;
+2. **domyślnie zaznacza „głośnik telefonu"**, i nie dla ozdoby: ten wybór zawęża
+   sweep do 200 Hz, czego telefon i tak nie przeskoczy, oraz uruchamia korektę
+   `KOR_MIN`–`KOR_MAX` w module doboru;
+3. chowa dwie podpowiedzi, które na iOS są nieprawdziwe — „odsuń się od
+   głośnika", bo nie ma od czego, i „rozłącz Bluetooth", bo system i tak go
+   pominie;
+4. w podpowiedzi kontroli poziomu mówi wprost, że sygnał wyjdzie z telefonu
+   niezależnie od tego, co jest podłączone;
+5. na ekranie wyniku daje radę **wykonalną** — pomiar właściwy wymaga telefonu
+   z Androidem — zamiast polecenia „sprawdź, czy sygnał wyszedł przez głośnik
+   zewnętrzny", którego na iOS wykonać się nie da.
+
+Wyboru „głośnik zewnętrzny" **nie usunięto**. Bramka pola późnego i tak go
+zweryfikuje, a blokada oparta na rozpoznaniu przeglądarki starzeje się źle:
+gdyby Apple kiedyś to zmieniło, zostałby zakaz bez przyczyny.
+
+**Droga wyjścia, niewdrożona: tryb „sygnał z innego urządzenia".** Telefon
+tylko nagrywa, a sweep puszcza laptop, drugi telefon albo ten sam głośnik
+Bluetooth podpięty do czegokolwiek innego. Plik sweepu generuje sam program —
+ma do tego wszystko, `makeSweep()` i zapis WAV z paczki wyniku.
+
+Akustycznie jest to czyste: dekonwolucja nie wymaga synchronizacji, bo program
+i tak odnajduje szczyt odpowiedzi w splocie, a rozjazd zegarów dwóch urządzeń
+przy 1,5-sekundowym sweepie daje rozmycie rzędu dziesiątek mikrosekund — dla
+czasu pogłosu nieistotne.
+
+Ten tryb nie jest protezą dla Apple'a. Jest **lepszy dla wszystkich**: porządny
+głośnik z laptopa bije głośnik Bluetooth — bez kodeka, bez automatyki, z pełnym
+pasmem. To brakująca ścieżka pomiarowa, a nie obejście. Wymaga nowego kroku
+w przepływie, pobierania pliku, innego wyzwalania nagrania i przerobionej
+kontroli poziomu.

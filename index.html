@@ -127,7 +127,7 @@ summary{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transfo
   <h2>Zanim zaczniesz</h2>
   <ul class="rules">
     <li data-n="01"><b>Zapewnij ciszę</b><span>Wyłącz wentylację i muzykę. Nikt nie powinien rozmawiać ani chodzić w trakcie badania.</span></li>
-    <li data-n="02"><b>Przygotuj głośnik zewnętrzny</b><span>Wystarczy dowolny głośnik Bluetooth. Telefon potrafi zmierzyć sam, ale wtedy mikrofon leży na tej samej obudowie co źródło i wynik jest wyłącznie poglądowy — do projektu adaptacji się nie nadaje.</span></li>
+    <li data-n="02"><b>Przygotuj głośnik zewnętrzny</b><span>Wystarczy dowolny głośnik Bluetooth. Telefon potrafi zmierzyć sam, ale wtedy mikrofon leży na tej samej obudowie co źródło i wynik jest wyłącznie poglądowy — do projektu adaptacji się nie nadaje. <span id="rulaIOS" class="hide">Na iPhonie i iPadzie głośnika zewnętrznego nie da się użyć — system kieruje dźwięk na głośnik telefonu na czas pomiaru.</span></span></li>
     <li data-n="03"><b>Stań co najmniej metr od ścian i mebli</b><span>Aplikacja pokaże, gdzie dokładnie się ustawić.</span></li>
     <li data-n="04"><b>Powtórzysz pomiar w trzech miejscach</b><span>Jeden punkt to za mało — dźwięk rozkłada się w pomieszczeniu nierównomiernie.</span></li>
   </ul>
@@ -170,6 +170,7 @@ summary{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transfo
      Bluetoothem wskazuje głośnik zewnętrzny. Wybór na tym ekranie jest więc
      DEKLARACJĄ, nie przełącznikiem, i dopóki nią jest, musi o tym mówić wprost. -->
     <div id="phoneHint" class="msg warn hide"><b>Rozłącz najpierw głośnik Bluetooth.</b> Program nie przełącza wyjścia dźwięku — robi to system. Przy podłączonym głośniku sygnał wyjdzie przez niego, mimo że wybrałeś telefon, a wynik dostanie korektę, której nie potrzebuje.<br><br><b>Wynik będzie wyłącznie poglądowy.</b> Ograniczenie jest konstrukcyjne — mikrofon i głośnik są w jednym urządzeniu, więc nie da się go obejść ustawieniem ani oprogramowaniem. Jeżeli wynik ma posłużyć do doboru adaptacji, wróć tu z dowolnym głośnikiem Bluetooth.</div>
+    <div id="iosHint" class="msg warn hide"><b>Na iPhonie i iPadzie zmierzysz tylko głośnikiem telefonu.</b> Safari przy włączonym mikrofonie kieruje dźwięk na głośnik wbudowany i nie da się tego zmienić ani ustawieniem, ani kablem, ani Bluetoothem — to ograniczenie systemu, nie programu. Podłączony głośnik zewnętrzny zostanie na czas pomiaru pominięty.<br><br><b>Wynik będzie wyłącznie poglądowy.</b> Dobór policzy z niego widełki od–do, a nie konkretną liczbę paneli. Pomiar nadający się pod projekt adaptacji wymaga telefonu z Androidem.</div>
     <button id="b3a" style="margin-top:14px">Włącz mikrofon</button><div id="m3a"></div>
   </div>
   <div id="lvlBox" class="hide">
@@ -408,6 +409,23 @@ function stiFrom(m){
    zapisywana w eksporcie JSON — żeby dało się jednoznacznie stwierdzić,
    która wersja stoi pod danym adresem (produkcja czy podgląd gałęzi). */
 const WERSJA='v16';
+
+/* iOS i iPadOS. WebKit w chwili uruchomienia ścieżki mikrofonu przestawia sesję
+   dźwięku w tryb nagrywania i od tego momentu kieruje wyjście na głośnik
+   wbudowany albo na słuchawkę przy uchu. Nie da się tego obejść ze strony:
+   setSinkId() na WebKicie nie działa, trasa A2DP jest w tym trybie niedostępna
+   z decyzji Apple'a, a navigator.audioSession.type wybiera tylko MIĘDZY tymi
+   dwoma wyjściami telefonu. Sprawdzone w terenie: Bluetooth odpada, kabel też
+   niczego nie zmienia, bo nie o trasę chodzi, tylko o decyzję systemu.
+
+   Skutek jest twardy: NA iPHONIE POMIAR WŁAŚCIWY W PRZEGLĄDARCE JEST
+   NIEWYKONALNY. Program nie może tego naprawić, może tylko przestać obiecywać
+   coś, czego urządzenie nie zrobi — i nie kazać użytkownikowi sprawdzać rzeczy,
+   której sprawdzić się nie da. Patrz docs/MODEL-AKUSTYCZNY.md, 6.9.
+
+   iPadOS od 13 podaje się za macOS, stąd drugi warunek. */
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent||'')||
+  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /*═════════════ PROGI WALIDACJI ═════════════*/
 const XI_GOOD=10, XI_MAX=25, SNR_AC_MIN=20;
 /* Kiedy metryki mowy (C50, D50, STI) są wiarygodne.
@@ -536,8 +554,11 @@ $('b2').onclick=()=>{
 document.querySelectorAll('input[name=src]').forEach(r=>r.onchange=()=>{
   ST.src=r.value;$('oPhone').classList.toggle('sel',ST.src==='phone');
   $('oExt').classList.toggle('sel',ST.src==='ext');
-  $('extHint').classList.toggle('hide',ST.src!=='ext');
-  $('phoneHint').classList.toggle('hide',ST.src!=='phone');drawPlan();
+  /* Na iOS obie dotychczasowe podpowiedzi są nieprawdziwe: jedna każe odsunąć
+     się od głośnika, który nie zagra, druga rozłączyć Bluetooth, który system
+     i tak pominie. Zastępuje je jeden panel, widoczny przy obu wyborach. */
+  $('extHint').classList.toggle('hide',IOS||ST.src!=='ext');
+  $('phoneHint').classList.toggle('hide',IOS||ST.src!=='phone');drawPlan();
   /* Zmiana źródła po włączeniu mikrofonu jest dozwolona — mikrofon od niej nie
      zależy, a dolna granica sweepu czytana jest dopiero przy generowaniu sygnału.
      Unieważniamy jednak sprawdzenie poziomu: zmierzono je dla innego źródła. */
@@ -550,7 +571,24 @@ document.querySelectorAll('input[name=src]').forEach(r=>r.onchange=()=>{
 /* Przypomnienie o Bluetoocie wraca TUTAJ, a nie tylko przy wyborze źródła.
    Panel przy wyborze czyta się raz i szybko; ten napis stoi nad przyciskiem,
    który za chwilę zagra dźwięk — czyli dokładnie tam, gdzie pomyłka wychodzi. */
-function hintPoziomu(){return ST.src==='phone'
+/* Na iOS zaczynamy od „głośnik telefonu" — nie dla ozdoby: ten wybór zawęża
+   sweep do 200 Hz (telefon i tak nie zagra niżej) i uruchamia korektę w module
+   doboru. Wybór „zewnętrzny" zostaje dostępny, bo bramka pola późnego i tak go
+   zweryfikuje, a zakaz oparty na rozpoznaniu przeglądarki starzeje się źle. */
+if(IOS){
+  $('rulaIOS').classList.remove('hide');
+  $('iosHint').classList.remove('hide');
+  $('extHint').classList.add('hide');
+  const rp=document.querySelector('input[name=src][value=phone]');
+  if(rp){ rp.checked=true; ST.src='phone';
+    $('oPhone').classList.add('sel'); $('oExt').classList.remove('sel'); }
+}
+function hintPoziomu(){
+  /* Na iOS nie ma czego rozłączać ani od czego się odsuwać — dźwięk wyjdzie
+     z telefonu niezależnie od tego, co jest podłączone i co wybrano wyżej. */
+  if(IOS) return t('Przytrzymaj przycisk głośności w górę do oporu, wyciągnij rękę z telefonem i naciśnij Sprawdź poziom. Zachowaj ciszę.')
+    +' '+t('Sygnał wyjdzie przez głośnik telefonu niezależnie od tego, co jest podłączone.');
+  return ST.src==='phone'
   ? t('Przytrzymaj przycisk głośności w górę do oporu, wyciągnij rękę z telefonem i naciśnij Sprawdź poziom. Zachowaj ciszę.')
     +' '+t('Jeśli masz podłączony głośnik Bluetooth, rozłącz go — inaczej to przez niego wyjdzie sygnał.')
   : t('Zacznij od mniej więcej trzech czwartych skali głośnika, odsuń się od niego na 2 m i naciśnij Sprawdź poziom. O tym, czy poziom wystarcza, rozstrzyga pasek poniżej, a nie pozycja pokrętła. Zachowaj ciszę.');}
@@ -1141,7 +1179,9 @@ function pokazDalej(){
     : tel
       ? t('Dobór policzy z tego <b>widełki od–do</b> wraz z zaleceniem, od ilu paneli zacząć. Powtórzenie z głośnikiem zewnętrznym zamienia widełki w jedną liczbę.')
       : ch.pogladowy
-        ? t('Do mikrofonu dotarł niemal wyłącznie dźwięk bezpośredni — tak wygląda pomiar zrobiony głośnikiem telefonu, nie zewnętrznym. Dlatego dobór policzy z tego <b>widełki od–do</b>, a nie konkretną liczbę paneli. Sprawdź, czy sygnał naprawdę wyszedł przez głośnik zewnętrzny: iPhone przy włączonym mikrofonie potrafi sam wrócić na głośnik wbudowany. Potem odsuń telefon na co najmniej 2 metry od głośnika i powtórz badanie.')
+        ? (IOS
+          ? t('Do mikrofonu dotarł niemal wyłącznie dźwięk bezpośredni — sygnał wyszedł przez głośnik telefonu, a nie przez zewnętrzny. Na iPhonie i iPadzie inaczej się nie da: system kieruje dźwięk na głośnik wbudowany na czas nagrywania. Dobór policzy z tego <b>widełki od–do</b>; pomiar nadający się pod projekt adaptacji wymaga telefonu z Androidem.')
+          : t('Do mikrofonu dotarł niemal wyłącznie dźwięk bezpośredni — tak wygląda pomiar zrobiony głośnikiem telefonu, nie zewnętrznym. Dlatego dobór policzy z tego <b>widełki od–do</b>, a nie konkretną liczbę paneli. Sprawdź, czy sygnał naprawdę wyszedł przez głośnik zewnętrzny: iPhone przy włączonym mikrofonie potrafi sam wrócić na głośnik wbudowany. Potem odsuń telefon na co najmniej 2 metry od głośnika i powtórz badanie.'))
         : t('Wynik nadaje się jako podstawa doboru — dostaniesz konkretną liczbę paneli.');
 }
 
